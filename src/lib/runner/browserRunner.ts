@@ -150,3 +150,125 @@ export async function runJsOrTsInBrowserWorker(
     worker.postMessage({ code: jsCode, stdin });
   });
 }
+
+/**
+ * Runs Python 3 inside an isolated Pyodide WebAssembly Worker when server cloud runners
+ * are unavailable or rate-limited on free hosting.
+ */
+export async function runPythonInPyodide(
+  sourceCode: string,
+  stdin: string,
+  timeoutMs = 15000
+): Promise<BrowserExecResult> {
+  const workerScript = `
+    importScripts("https://cdn.jsdelivr.net/pyodide/v0.27.4/full/pyodide.js");
+    let pyodideReady = null;
+    async function getPy() {
+      if (!pyodideReady) {
+        pyodideReady = loadPyodide({ indexURL: "https://cdn.jsdelivr.net/pyodide/v0.27.4/full/" });
+      }
+      return pyodideReady;
+    }
+    self.onmessage = async (ev) => {
+      const { code, stdin } = ev.data;
+      try {
+        const pyodide = await getPy();
+        pyodide.globals.set("__s2h_user_code", code);
+        pyodide.globals.set("__s2h_user_stdin", String(stdin ?? ""));
+        const t0 = performance.now();
+        const resultJson = await pyodide.runPythonAsync(\`
+import sys, io, json, traceback
+_old_in, _old_out, _old_err = sys.stdin, sys.stdout, sys.stderr
+_out, _err = io.StringIO(), io.StringIO()
+sys.stdin = io.StringIO(__s2h_user_stdin)
+sys.stdout = _out
+sys.stderr = _err
+try:
+    _ns = {"__name__": "__main__"}
+    exec(compile(__s2h_user_code, "main.py", "exec"), _ns)
+except SystemExit:
+    pass
+except Exception:
+    traceback.print_exc(file=_err)
+finally:
+    sys.stdin, sys.stdout, sys.stderr = _old_in, _old_out, _old_err
+json.dumps({"stdout": _out.getvalue(), "stderr": _err.getvalue()})
+\`);
+        const parsed = JSON.parse(resultJson);
+        self.postMessage({
+          stdout: parsed.stdout || "",
+          stderr: parsed.stderr || "",
+          runtimeMs: Math.max(1, Math.round(performance.now() - t0)),
+        });
+      } catch (e) {
+        self.postMessage({
+          stdout: "",
+          stderr: e && e.message ? e.message : String(e),
+          runtimeMs: 1,
+        });
+      }
+    };
+  `;
+
+  return new Promise<BrowserExecResult>((resolve) => {
+    const blob = new Blob([workerScript], { type: "application/javascript" });
+    const url = URL.createObjectURL(blob);
+    const worker = new Worker(url);
+    const started = performance.now();
+    let settled = false;
+
+    const cleanup = () => {
+      worker.terminate();
+      URL.revokeObjectURL(url);
+    };
+
+    const timer = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve({
+        stdout: "",
+        stderr: `Python WebAssembly timed out after ${(timeoutMs / 1000).toFixed(1)}s`,
+        compileError: "",
+        runtimeMs: timeoutMs,
+        timedOut: true,
+      });
+    }, timeoutMs);
+
+    worker.onmessage = (ev) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      cleanup();
+      const payload = ev.data as {
+        stdout?: string;
+        stderr?: string;
+        runtimeMs?: number;
+      };
+      resolve({
+        stdout: payload.stdout ?? "",
+        stderr: payload.stderr ?? "",
+        compileError: "",
+        runtimeMs:
+          payload.runtimeMs ?? Math.max(1, Math.round(performance.now() - started)),
+        timedOut: false,
+      });
+    };
+
+    worker.onerror = (err) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      cleanup();
+      resolve({
+        stdout: "",
+        stderr: err.message || "Python browser runner failed.",
+        compileError: "",
+        runtimeMs: Math.max(1, Math.round(performance.now() - started)),
+        timedOut: false,
+      });
+    };
+
+    worker.postMessage({ code: sourceCode, stdin });
+  });
+}

@@ -76,12 +76,18 @@ function preparePythonCode(problem: Problem, rawCode: string): string {
   );
 
   if (hasEntryPoint) {
-    // Only prepend standard typing helpers if user code uses common LeetCode annotations unimported
+    // Always ensure PEP 585/604 type annotations (`list[int]`, `Node | None`) work on Python 3.8+
     const needsTyping =
       /\b(List|Optional|Dict|Set|Tuple|deque|defaultdict|Counter)\b/.test(
         cleanedUserCode
       ) && !/\bfrom\s+typing\s+import\b/.test(cleanedUserCode);
-    return needsTyping ? `${leetImports}\n${cleanedUserCode}` : rawCode;
+    if (needsTyping) {
+      return `${leetImports}\n${cleanedUserCode}`;
+    }
+    if (/^\s*from\s+__future__\s+import\b/m.test(rawCode)) {
+      return rawCode;
+    }
+    return `from __future__ import annotations\n${cleanedUserCode}`;
   }
 
   const starter = problem.starterCode.python || "";

@@ -21,7 +21,10 @@ import {
   LANGUAGE_BY_ID,
   SUPPORTED_LANGUAGES,
 } from "@/features/problems/languages";
-import { runJsOrTsInBrowserWorker } from "@/lib/runner/browserRunner";
+import {
+  runJsOrTsInBrowserWorker,
+  runPythonInPyodide,
+} from "@/lib/runner/browserRunner";
 import { useIdeStore } from "@/lib/stores/ideStore";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -380,6 +383,20 @@ export function PlaygroundWorkspace() {
           });
           return;
         }
+        if (language === "python") {
+          const pyRes = await runPythonInPyodide(code, stdin);
+          setOutput({
+            backendLabel: "Browser Python (Pyodide)",
+            compileError: pyRes.compileError || null,
+            compileMs: 0,
+            stdout: pyRes.stdout,
+            stderr: pyRes.stderr,
+            runtimeMs: pyRes.runtimeMs,
+            exitCode: pyRes.stderr ? 1 : 0,
+            timedOut: pyRes.timedOut,
+          });
+          return;
+        }
         setErrorMsg(data.error ?? "Execution failed.");
         return;
       }
@@ -406,6 +423,20 @@ export function PlaygroundWorkspace() {
           runtimeMs: workerRes.runtimeMs,
           exitCode: workerRes.stderr ? 1 : 0,
           timedOut: workerRes.timedOut,
+        });
+        return;
+      }
+      if (language === "python") {
+        const pyRes = await runPythonInPyodide(code, stdin);
+        setOutput({
+          backendLabel: "Browser Python (Pyodide)",
+          compileError: pyRes.compileError || null,
+          compileMs: 0,
+          stdout: pyRes.stdout,
+          stderr: pyRes.stderr,
+          runtimeMs: pyRes.runtimeMs,
+          exitCode: pyRes.stderr ? 1 : 0,
+          timedOut: pyRes.timedOut,
         });
         return;
       }

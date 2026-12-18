@@ -186,4 +186,23 @@ describe("Code Execution Engine & Starter Templates", () => {
     expect(cppP11Run.compileError).toBe("");
     expect(cppP11Run.runs.every((r, idx) => outputsMatch(r.stdout, p11.testCases[idx].expectedOutput))).toBe(true);
   }, 25_000);
+
+  it("executes Python (with PEP 585 type annotations) on free Judge0 CE cloud without API keys", async () => {
+    const problems = getAllProblems();
+    const p01 = problems.find((p) => p.id === "p01")!;
+    const pyWrapped = prepareProblemExecutionCode({
+      problem: p01,
+      language: "python",
+      code: p01.solution.code.python!,
+    });
+    const res = await executeCodeBatch({
+      language: "python",
+      code: pyWrapped,
+      inputs: [{ id: "tc1", stdin: p01.testCases[0].input }],
+      providerPreference: "judge0",
+    });
+    expect(res.backend).toBe("judge0");
+    expect(res.compileError).toBe("");
+    expect(outputsMatch(res.runs[0].stdout, p01.testCases[0].expectedOutput)).toBe(true);
+  }, 15_000);
 });

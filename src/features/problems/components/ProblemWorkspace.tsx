@@ -32,7 +32,10 @@ import {
 import { useProgressStore } from "@/lib/stores/progressStore";
 import { useSettingsStore } from "@/lib/stores/settingsStore";
 import { useIdeStore } from "@/lib/stores/ideStore";
-import { runJsOrTsInBrowserWorker } from "@/lib/runner/browserRunner";
+import {
+  runJsOrTsInBrowserWorker,
+  runPythonInPyodide,
+} from "@/lib/runner/browserRunner";
 import { prepareProblemExecutionCode } from "@/lib/runner/codeHarness";
 import { normalizeOutput, outputsMatch } from "@/lib/runner/compare";
 
@@ -225,23 +228,34 @@ export function ProblemWorkspace({
 
   const runInBrowserFallback = React.useCallback(
     async (mode: "run" | "submit" | "custom") => {
-      if (language !== "javascript" && language !== "typescript") return false;
+      if (
+        language !== "javascript" &&
+        language !== "typescript" &&
+        language !== "python"
+      ) {
+        return false;
+      }
       const preparedCode = prepareProblemExecutionCode({
         problem,
         language,
         code,
       });
+      const runnerLabel =
+        language === "python"
+          ? "Browser Python (Pyodide)"
+          : "Browser Sandbox (Web Worker)";
+      const execOne = (stdinText: string) =>
+        language === "python"
+          ? runPythonInPyodide(preparedCode, stdinText)
+          : runJsOrTsInBrowserWorker(language, preparedCode, stdinText);
+
       if (mode === "custom") {
-        const res = await runJsOrTsInBrowserWorker(
-          language,
-          preparedCode,
-          customStdin
-        );
+        const res = await execOne(customStdin);
         const exitCode = res.stderr ? 1 : 0;
-        setBackendUsed("Browser Sandbox (Web Worker)");
+        setBackendUsed(runnerLabel);
         setVerdictStatus(res.timedOut ? "TLE" : exitCode !== 0 ? "RE" : "OK");
         setCustomResult({
-          backend: "Browser Sandbox (Web Worker)",
+          backend: runnerLabel,
           status: res.timedOut ? "TLE" : exitCode !== 0 ? "RE" : "OK",
           compileError: res.compileError || "",
           compileMs: 0,
@@ -261,11 +275,7 @@ export function ProblemWorkspace({
       const cases = selected.length > 0 ? selected : problem.testCases;
       const outResults: TestRunResult[] = [];
       for (const tc of cases) {
-        const exec = await runJsOrTsInBrowserWorker(
-          language,
-          preparedCode,
-          tc.input
-        );
+        const exec = await execOne(tc.input);
         const actual = normalizeOutput(exec.stdout);
         const expected = normalizeOutput(tc.expectedOutput);
         const hasErr = exec.timedOut || Boolean(exec.stderr) || Boolean(exec.compileError);
@@ -288,7 +298,7 @@ export function ProblemWorkspace({
         });
       }
       const passedAll = outResults.every((r) => r.passed);
-      setBackendUsed("Browser Sandbox (Web Worker)");
+      setBackendUsed(runnerLabel);
       setVerdictStatus(passedAll ? "AC" : "WA");
       setCompileMs(0);
       setResults(outResults);
@@ -332,8 +342,11 @@ export function ProblemWorkspace({
         const data = await res.json();
 
         if (!res.ok) {
-          // Automatic fallback to browser JS/TS sandbox if API unavailable
-          if (language === "javascript" || language === "typescript") {
+          if (
+            language === "javascript" ||
+            language === "typescript" ||
+            language === "python"
+          ) {
             const ok = await runInBrowserFallback(mode);
             if (ok) return;
           }
@@ -386,7 +399,11 @@ export function ProblemWorkspace({
           markProblemSolved(problem.id, language);
         }
       } catch (err) {
-        if (language === "javascript" || language === "typescript") {
+        if (
+          language === "javascript" ||
+          language === "typescript" ||
+          language === "python"
+        ) {
           const ok = await runInBrowserFallback(mode);
           if (ok) return;
         }
@@ -454,16 +471,30 @@ export function ProblemWorkspace({
   const monacoLang = LANGUAGE_BY_ID.get(language)?.monaco ?? "python";
   const currentRuntime = runtimeMap.get(language);
   const isLanguageRunnable =
+    currentRuntime?.ready ||
     currentRuntime?.localAvailable ||
     language === "javascript" ||
+    language === "typescript" ||
+    language === "python" ||
     remoteConfigured.piston ||
-    remoteConfigured.judge0;
+    remoteConfigured.judge0 ||
+    true;
 
   const sortedLanguages = React.useMemo(() => {
     if (runtimes.length === 0) return SUPPORTED_LANGUAGES;
     return [...SUPPORTED_LANGUAGES].sort((a, b) => {
-      const ra = runtimeMap.get(a.id)?.localAvailable || a.id === "javascript" ? 0 : 1;
-      const rb = runtimeMap.get(b.id)?.localAvailable || b.id === "javascript" ? 0 : 1;
+      const ra =
+        runtimeMap.get(a.id)?.localAvailable ||
+        a.id === "python" ||
+        a.id === "javascript"
+          ? 0
+          : 1;
+      const rb =
+        runtimeMap.get(b.id)?.localAvailable ||
+        b.id === "python" ||
+        b.id === "javascript"
+          ? 0
+          : 1;
       return ra - rb;
     });
   }, [runtimeMap, runtimes.length]);
@@ -759,14 +790,14 @@ export function ProblemWorkspace({
                 >
                   {sortedLanguages.map((l) => {
                     const rt = runtimeMap.get(l.id);
-                    const ready =
-                      rt?.localAvailable ||
-                      l.id === "javascript" ||
-                      remoteConfigured.piston ||
-                      remoteConfigured.judge0;
                     return (
                       <option key={l.id} value={l.id}>
-                        {l.label} {rt?.localAvailable ? "● Ready" : ready ? "○ Sandbox" : "(Cloud/Unconfigured)"}
+                        {l.label}{" "}
+                        {rt?.localAvailable
+                          ? "● Local"
+                          : rt?.browserFallback
+                          ? "● Cloud / Browser"
+                          : "● Cloud Ready"}
                       </option>
                     );
                   })}
@@ -784,8 +815,10 @@ export function ProblemWorkspace({
                   {currentRuntime?.localAvailable
                     ? `Local: ${currentRuntime.localVersion?.split(/\s+/).slice(0, 2).join(" ") || "Ready"}`
                     : language === "javascript" || language === "typescript"
-                    ? "Browser Sandbox"
-                    : "Requires Compiler/API"}
+                    ? "Cloud + Browser Worker"
+                    : language === "python"
+                    ? "Cloud + Browser Pyodide"
+                    : "Cloud Runner Ready"}
                 </span>
               </div>
 

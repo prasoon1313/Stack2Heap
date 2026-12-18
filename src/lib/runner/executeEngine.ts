@@ -245,11 +245,15 @@ export async function getRuntimeCapabilities(): Promise<{
   const localCmds = await detectLocalCommands();
   const pistonConfigured = Boolean(process.env.PISTON_API_URL?.trim());
   const judge0Configured = Boolean(process.env.JUDGE0_API_URL?.trim());
-  const remoteAvailable = pistonConfigured || judge0Configured;
+  // Free public Judge0 CE cloud endpoint requires no API key, so all 16 languages are ready on Vercel
+  const remoteAvailable = true;
 
   const runtimes: RuntimeCapability[] = SUPPORTED_LANGUAGES.map((spec) => {
     const local = localCmds[spec.id];
-    const browserFallback = spec.id === "javascript" || spec.id === "typescript";
+    const browserFallback =
+      spec.id === "python" ||
+      spec.id === "javascript" ||
+      spec.id === "typescript";
     return {
       id: spec.id,
       label: spec.label,
@@ -660,14 +664,36 @@ async function executeWithPiston(
   };
 }
 
+const PUBLIC_JUDGE0_URL = "https://ce.judge0.com";
+
+function toBase64(text: string): string {
+  return Buffer.from(text, "utf8").toString("base64");
+}
+
+function fromBase64(b64: string | null | undefined): string {
+  if (!b64) return "";
+  try {
+    return Buffer.from(b64, "base64").toString("utf8");
+  } catch {
+    return b64;
+  }
+}
+
 async function executeWithJudge0(
   baseUrl: string,
   language: SupportedLanguage,
   code: string,
-  inputs: ExecutionInputCase[]
+  inputs: ExecutionInputCase[],
+  backendLabel = "Judge0 Cloud"
 ): Promise<BatchExecutionResult> {
   const spec = LANGUAGE_BY_ID.get(language);
   if (!spec) throw new Error(`Unsupported language: ${language}`);
+
+  // Judge0 CE runs Python 3.8.1: ensure future annotations for `list[int]` / `Node | None`
+  const safeCode =
+    language === "python" && !/^\s*from\s+__future__\s+import\b/m.test(code)
+      ? `from __future__ import annotations\n${code}`
+      : code;
 
   const apiKey = process.env.JUDGE0_API_KEY;
   const apiHost = process.env.JUDGE0_API_HOST;
@@ -677,48 +703,64 @@ async function executeWithJudge0(
   if (apiKey) headers["X-RapidAPI-Key"] = apiKey;
   if (apiHost) headers["X-RapidAPI-Host"] = apiHost;
 
-  const endpoint = `${baseUrl.replace(/\/$/, "")}/submissions?base64_encoded=false&wait=true`;
-  const runs: SingleRunOutput[] = [];
+  const endpoint = `${baseUrl.replace(/\/$/, "")}/submissions?base64_encoded=true&wait=true`;
+  const encodedCode = toBase64(safeCode);
 
-  for (const tc of inputs) {
-    const started = Date.now();
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
-        source_code: code,
-        language_id: spec.judge0Id,
-        stdin: tc.stdin,
-      }),
-    });
+  const runs: SingleRunOutput[] = await Promise.all(
+    inputs.map(async (tc): Promise<SingleRunOutput> => {
+      const started = Date.now();
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          source_code: encodedCode,
+          language_id: spec.judge0Id,
+          stdin: toBase64(tc.stdin),
+        }),
+      });
 
-    if (!res.ok) {
-      throw new Error(`Judge0 API responded with status ${res.status}`);
-    }
+      if (!res.ok) {
+        const errText = await res.text().catch(() => "");
+        throw new Error(
+          `Judge0 API responded with status ${res.status}${errText ? `: ${errText.slice(0, 120)}` : ""}`
+        );
+      }
 
-    const data = (await res.json()) as {
-      stdout?: string | null;
-      stderr?: string | null;
-      compile_output?: string | null;
-      time?: string | null;
-    };
+      const data = (await res.json()) as {
+        stdout?: string | null;
+        stderr?: string | null;
+        compile_output?: string | null;
+        message?: string | null;
+        time?: string | null;
+        status?: { id?: number; description?: string };
+      };
 
-    runs.push({
-      id: tc.id,
-      stdout: data.stdout ?? "",
-      stderr: data.stderr ?? "",
-      compileError: data.compile_output ?? "",
-      runtimeMs: data.time
-        ? Math.round(Number(data.time) * 1000)
-        : Date.now() - started,
-      exitCode: data.stderr || data.compile_output ? 1 : 0,
-      timedOut: false,
-    });
-  }
+      const statusId = data.status?.id ?? 3;
+      const timedOut = statusId === 5;
+      const compileError = fromBase64(data.compile_output);
+      const decodedStderr = fromBase64(data.stderr);
+      const extraMsg = fromBase64(data.message);
+      const stderr = timedOut
+        ? `${decodedStderr ? decodedStderr + "\n" : ""}Time Limit Exceeded`
+        : decodedStderr || (statusId >= 7 && extraMsg ? extraMsg : "");
+
+      return {
+        id: tc.id,
+        stdout: fromBase64(data.stdout),
+        stderr,
+        compileError,
+        runtimeMs: data.time
+          ? Math.max(1, Math.round(Number(data.time) * 1000))
+          : Date.now() - started,
+        exitCode: statusId === 3 ? 0 : 1,
+        timedOut,
+      };
+    })
+  );
 
   return {
     backend: "judge0",
-    backendLabel: "Judge0 Cloud",
+    backendLabel,
     compileMs: 0,
     compileError: runs[0]?.compileError ?? "",
     runs,
@@ -735,8 +777,14 @@ export async function executeCodeBatch(params: {
   const pistonUrl = process.env.PISTON_API_URL?.trim();
   const judge0Url = process.env.JUDGE0_API_URL?.trim();
 
-  if (providerPreference === "judge0" && judge0Url) {
-    return executeWithJudge0(judge0Url, language, code, inputs);
+  if (providerPreference === "judge0") {
+    return executeWithJudge0(
+      judge0Url || PUBLIC_JUDGE0_URL,
+      language,
+      code,
+      inputs,
+      judge0Url ? "Judge0 Cloud" : "Judge0 CE Free Cloud"
+    );
   }
   if (providerPreference === "piston" && pistonUrl) {
     return executeWithPiston(pistonUrl, language, code, inputs);
@@ -749,18 +797,19 @@ export async function executeCodeBatch(params: {
   }
 
   if (judge0Url) {
-    return executeWithJudge0(judge0Url, language, code, inputs);
+    return executeWithJudge0(judge0Url, language, code, inputs, "Judge0 Cloud");
   }
   if (pistonUrl) {
     return executeWithPiston(pistonUrl, language, code, inputs);
   }
 
-  const readyNames = Object.keys(localCmds)
-    .map((id) => LANGUAGE_BY_ID.get(id as SupportedLanguage)?.label ?? id)
-    .join(", ");
-
-  throw new Error(
-    `Runtime for ${LANGUAGE_BY_ID.get(language)?.label ?? language} is not installed locally and no PISTON_API_URL / JUDGE0_API_URL is set. Currently ready locally: ${readyNames || "JavaScript / TypeScript (browser sandbox)"}.`
+  // Automatic zero-config free cloud runner on serverless hosts (Vercel Hobby, etc.)
+  return executeWithJudge0(
+    PUBLIC_JUDGE0_URL,
+    language,
+    code,
+    inputs,
+    "Judge0 CE Cloud"
   );
 }
 
