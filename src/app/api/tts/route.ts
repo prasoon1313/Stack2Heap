@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
+import os from "node:os";
 import { access, mkdir, readFile, unlink } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -7,7 +8,9 @@ import { NextRequest, NextResponse } from "next/server";
 
 const execFileAsync = promisify(execFile);
 
-const CACHE_DIR = path.join(process.cwd(), ".cache", "tts");
+const CACHE_DIR = process.env.VERCEL
+  ? path.join(os.tmpdir(), "s2h-tts-cache")
+  : path.join(process.cwd(), ".cache", "tts");
 
 interface NeuralVoiceConfig {
   edgeVoice: string;
