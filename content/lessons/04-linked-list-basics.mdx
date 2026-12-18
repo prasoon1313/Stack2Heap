@@ -1,0 +1,100 @@
+---
+title: "Linked List Basics"
+description: "Learn how nodes connected by heap pointers trade O(1) random indexing for O(1) structural insertions and deletions."
+chapter: "Linear Structures"
+order: 4
+relatedVisualizer: "linked-list"
+relatedProblems:
+  - "reverse-linked-list"
+  - "linked-list-cycle"
+quiz:
+  - id: "ll-1"
+    question: "What does the last node of a standard singly linked list point to?"
+    options:
+      - "The head node"
+      - "Itself"
+      - "NULL / null / None"
+      - "Index 0 of an array"
+    correctIndex: 2
+    explanation: "A null sentinel in the tail node's next pointer signals the end of traversal."
+  - id: "ll-2"
+    question: "If you already hold a pointer to the head node, what is the time complexity to prepend a new node?"
+    options:
+      - "O(1)"
+      - "O(log n)"
+      - "O(n)"
+      - "O(n²)"
+    correctIndex: 0
+    explanation: "Prepending only sets newNode.next = head and updates head = newNode—no shifting required."
+  - id: "ll-3"
+    question: "Why can you not jump straight to the 50th node of a singly linked list in O(1)?"
+    options:
+      - "Nodes are sorted alphabetically"
+      - "Nodes are scattered on the Heap, so you must follow next pointers from head"
+      - "Linked lists disallow loops"
+      - "Pointers only work backwards"
+    correctIndex: 1
+    explanation: "Unlike contiguous arrays, linked list nodes can live at arbitrary heap addresses; reaching index k requires k pointer hops."
+---
+
+## Scattered Nodes Connected by Pointers
+
+Instead of reserving one giant contiguous block of RAM, a **Linked List** allocates each element individually on the Heap inside a **Node** containing:
+1. `value`: the payload data
+2. `next`: the memory address of the next node (or `NULL` at the tail)
+
+<Callout type="info" title="Head Pointer Rule">
+Never lose your `head` pointer! If you overwrite `head` before saving `head.next`, the remaining nodes become unreachable in memory.
+</Callout>
+
+## Arrays vs Linked Lists Trade-Off
+
+<ComplexityTable
+  rows={[
+    { name: "Access k-th element", best: "O(1) if k=0", average: "O(n)", worst: "O(n)", space: "O(1)" },
+    { name: "Prepend at Head", best: "O(1)", average: "O(1)", worst: "O(1)", space: "O(1)" },
+    { name: "Delete known node (Doubly)", best: "O(1)", average: "O(1)", worst: "O(1)", space: "O(1)" },
+    { name: "Search by value", best: "O(1)", average: "O(n)", worst: "O(n)", space: "O(1)" }
+  ]}
+/>
+
+## Node Definition & Traversal Across Languages
+
+<CodeTabs
+  c={`struct Node {
+    int val;
+    struct Node* next;
+};
+
+int sumList(struct Node* head) {
+    int total = 0;
+    for (struct Node* cur = head; cur != NULL; cur = cur->next) {
+        total += cur->val;
+    }
+    return total;
+}`}
+  cpp={`struct Node {
+    int val;
+    Node* next;
+    Node(int v, Node* n = nullptr) : val(v), next(n) {}
+};`}
+  java={`class Node {
+    int val;
+    Node next;
+    Node(int val) { this.val = val; }
+}`}
+  python={`class Node:
+    def __init__(self, val: int, next: "Node | None" = None):
+        self.val = val
+        self.next = next`}
+  javascript={`class Node {
+  constructor(val, next = null) {
+    this.val = val;
+    this.next = next;
+  }
+}`}
+/>
+
+<Callout type="tip" title="Two-Pointer Technique">
+Many classic linked list interview problems (cycle detection, finding the middle node, removing the k-th node from the end) use **fast and slow pointers** moving at different speeds in `O(1)` extra space.
+</Callout>

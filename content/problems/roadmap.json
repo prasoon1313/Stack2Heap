@@ -1,0 +1,212 @@
+[
+  {
+    "id": "arrays-hashing",
+    "title": "Arrays & Hashing",
+    "description": "Hash maps, frequency tables, prefix sums, and Boyer-Moore voting for O(n) scans.",
+    "prerequisites": [],
+    "position": { "x": 120, "y": 24 }
+  },
+  {
+    "id": "sorting-algorithms",
+    "title": "Sorting & Order Stats",
+    "description": "Quickselect, Merge Sort inversion counts, Dutch Flag 3-way partition, and bucket sorts.",
+    "prerequisites": ["arrays-hashing"],
+    "position": { "x": 350, "y": 24 }
+  },
+  {
+    "id": "matrix-grids",
+    "title": "Matrices & 2D Grids",
+    "description": "Spiral traversals, in-place 90-degree rotations, staircase search, and island grids.",
+    "prerequisites": ["arrays-hashing"],
+    "position": { "x": 580, "y": 24 }
+  },
+  {
+    "id": "two-pointers",
+    "title": "Two Pointers",
+    "description": "Converging indices, 3Sum/4Sum reductions, and in-place array partitioning.",
+    "prerequisites": ["sorting-algorithms"],
+    "position": { "x": 810, "y": 24 }
+  },
+  {
+    "id": "sliding-window",
+    "title": "Sliding Window",
+    "description": "Fixed and dynamic subarray/substring windows in linear O(n) time.",
+    "prerequisites": ["two-pointers"],
+    "position": { "x": 120, "y": 150 }
+  },
+  {
+    "id": "stack",
+    "title": "Stack & Monotonic Stack",
+    "description": "LIFO state tracking, delimiter matching, histogram spans, and monotonic stacks.",
+    "prerequisites": ["arrays-hashing"],
+    "position": { "x": 350, "y": 150 }
+  },
+  {
+    "id": "queues-deques",
+    "title": "Queues & Monotonic Deque",
+    "description": "Circular buffers, sliding-window maximum deques, and BFS level queues.",
+    "prerequisites": ["stack"],
+    "position": { "x": 580, "y": 150 }
+  },
+  {
+    "id": "binary-search",
+    "title": "Binary Search",
+    "description": "Rotated array search, lower/upper bounds, and parametric answer search.",
+    "prerequisites": ["two-pointers"],
+    "position": { "x": 810, "y": 150 }
+  },
+  {
+    "id": "linked-list",
+    "title": "Linked Lists",
+    "description": "Pointer rewiring, K-group reversal, cycle detection, and sentinel nodes.",
+    "prerequisites": ["two-pointers"],
+    "position": { "x": 120, "y": 276 }
+  },
+  {
+    "id": "bit-math",
+    "title": "Bit Math & Number Theory",
+    "description": "XOR isolation, bitmasks, Sieve of Eratosthenes, and fast modular exponentiation.",
+    "prerequisites": ["binary-search"],
+    "position": { "x": 350, "y": 276 }
+  },
+  {
+    "id": "recursion-subsets",
+    "title": "Recursion & Divide-Conquer",
+    "description": "Divide-and-conquer, Josephus elimination, balanced generators, and call-stack math.",
+    "prerequisites": ["linked-list", "binary-search"],
+    "position": { "x": 580, "y": 276 }
+  },
+  {
+    "id": "strings-advanced",
+    "title": "Strings, KMP & Hashing",
+    "description": "KMP LPS prefix tables, Z-algorithm, Rabin-Karp rolling hashes, and string parsing.",
+    "prerequisites": ["sliding-window"],
+    "position": { "x": 810, "y": 276 }
+  },
+  {
+    "id": "trees",
+    "title": "Binary Trees & Traversals",
+    "description": "Morris/iterative DFS, zigzag BFS, Lowest Common Ancestor, and diameter paths.",
+    "prerequisites": ["recursion-subsets", "queues-deques"],
+    "position": { "x": 120, "y": 402 }
+  },
+  {
+    "id": "bst-balanced",
+    "title": "Binary Search Trees & AVL",
+    "description": "Inorder validation, Kth smallest, predecessor/successor, and BST recovery.",
+    "prerequisites": ["trees"],
+    "position": { "x": 350, "y": 402 }
+  },
+  {
+    "id": "tries",
+    "title": "Tries & Prefix Search",
+    "description": "Prefix dictionaries, bitwise XOR tries, autocomplete ranking, and wildcard DFS.",
+    "prerequisites": ["trees", "strings-advanced"],
+    "position": { "x": 580, "y": 402 }
+  },
+  {
+    "id": "ds-design",
+    "title": "System & DS Design",
+    "description": "LRU/LFU Cache, Snapshot Arrays, Time-Travel Maps, and O(1) RandomizedSet.",
+    "prerequisites": ["linked-list", "queues-deques"],
+    "position": { "x": 810, "y": 402 }
+  },
+  {
+    "id": "heap",
+    "title": "Heaps & Priority Queues",
+    "description": "Top-K streaming, two-heap running median, IPO capital selection, and K-way merges.",
+    "prerequisites": ["trees", "sorting-algorithms"],
+    "position": { "x": 120, "y": 528 }
+  },
+  {
+    "id": "backtracking",
+    "title": "Backtracking & Pruning",
+    "description": "N-Queens, Sudoku constraints, word grids, and pruned combinatorial search.",
+    "prerequisites": ["recursion-subsets"],
+    "position": { "x": 350, "y": 528 }
+  },
+  {
+    "id": "greedy-scheduling",
+    "title": "Greedy & Scheduling",
+    "description": "Job sequencing, Fractional Knapsack, jump games, and candy distribution proofs.",
+    "prerequisites": ["sorting-algorithms", "heap"],
+    "position": { "x": 580, "y": 528 }
+  },
+  {
+    "id": "intervals-greedy",
+    "title": "Intervals & Sweep Line",
+    "description": "Sorted overlap merging, meeting rooms sweep-lines, and minimum arrow shots.",
+    "prerequisites": ["greedy-scheduling"],
+    "position": { "x": 810, "y": 528 }
+  },
+  {
+    "id": "graphs",
+    "title": "Graphs & Shortest Paths",
+    "description": "BFS shortest hops, Dijkstra, Bellman-Ford, 0-1 BFS, and Kahn's topological sort.",
+    "prerequisites": ["trees", "queues-deques"],
+    "position": { "x": 120, "y": 654 }
+  },
+  {
+    "id": "mst-dsu-scc",
+    "title": "MST, DSU & Bridges",
+    "description": "Union-Find by rank, Kruskal/Prim MST, Tarjan bridges, and Kosaraju SCCs.",
+    "prerequisites": ["graphs"],
+    "position": { "x": 350, "y": 654 }
+  },
+  {
+    "id": "dp",
+    "title": "1D Dynamic Programming",
+    "description": "Staircase/house robber states, LIS patience binary search, and rolling O(1) space.",
+    "prerequisites": ["backtracking", "greedy-scheduling"],
+    "position": { "x": 580, "y": 654 }
+  },
+  {
+    "id": "dp-2d",
+    "title": "2D DP, Knapsack & Grids",
+    "description": "LCS, Edit Distance, Matrix Chain Multiplication, Stock states, and 0/1 Knapsack.",
+    "prerequisites": ["dp", "matrix-grids"],
+    "position": { "x": 810, "y": 654 }
+  },
+  {
+    "id": "prefix-diff-arrays",
+    "title": "Prefix & Difference Arrays",
+    "description": "1D/2D prefix accumulations, subarray XOR parity, and O(1) range-add difference sweeps.",
+    "prerequisites": ["arrays-hashing"],
+    "position": { "x": 120, "y": 780 }
+  },
+  {
+    "id": "segment-fenwick-trees",
+    "title": "Segment & Fenwick Trees",
+    "description": "Mutable O(log n) point updates, lazy propagation, and range min/sum/XOR queries.",
+    "prerequisites": ["prefix-diff-arrays", "trees"],
+    "position": { "x": 350, "y": 780 }
+  },
+  {
+    "id": "number-theory-combinatorics",
+    "title": "Number Theory & Mod Math",
+    "description": "Euclidean GCD, modular inverses, SPF factorization, Euler totient, and nCr math.",
+    "prerequisites": ["bit-math"],
+    "position": { "x": 580, "y": 780 }
+  },
+  {
+    "id": "geometry-sweep",
+    "title": "Geometry & Line Sweep",
+    "description": "Collinear slopes, convex hull cross products, rectangle union areas, and skyline sweeps.",
+    "prerequisites": ["matrix-grids", "intervals-greedy"],
+    "position": { "x": 810, "y": 780 }
+  },
+  {
+    "id": "game-theory-simulation",
+    "title": "Game Theory & Simulation",
+    "description": "Sprague-Grundy Nim XOR, minimax optimal-play DP, and cyclic state simulation.",
+    "prerequisites": ["recursion-subsets", "dp"],
+    "position": { "x": 235, "y": 906 }
+  },
+  {
+    "id": "bitmask-digit-dp",
+    "title": "Bitmask, Digit & DAG DP",
+    "description": "TSP subset bitmasks, assignment DP, digit-by-digit bounds, and longest DAG paths.",
+    "prerequisites": ["dp-2d", "bit-math"],
+    "position": { "x": 695, "y": 906 }
+  }
+]

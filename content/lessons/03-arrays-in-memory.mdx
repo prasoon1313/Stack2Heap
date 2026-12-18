@@ -1,0 +1,91 @@
+---
+title: "Arrays in Contiguous Memory"
+description: "Understand why random array access arr[i] is always O(1) while inserting in the middle requires shifting elements."
+chapter: "Foundations & Memory"
+order: 3
+relatedVisualizer: "bubble-sort"
+relatedProblems:
+  - "two-sum-pairs"
+  - "move-zeroes-in-place"
+quiz:
+  - id: "arr-1"
+    question: "If an int array (4 bytes per element) starts at address 0x1000, what is the address of arr[5]?"
+    options:
+      - "0x1005"
+      - "0x1010"
+      - "0x1014"
+      - "0x1020"
+    correctIndex: 2
+    explanation: "5 * 4 = 20 bytes in decimal, which is 0x14 in hexadecimal, giving 0x1000 + 0x14 = 0x1014."
+  - id: "arr-2"
+    question: "Why is inserting at index 0 of a contiguous array O(n)?"
+    options:
+      - "The CPU must hash every value first"
+      - "All n existing elements must shift one slot to the right"
+      - "Array indices are stored in a linked list"
+      - "Index 0 is read-only"
+    correctIndex: 1
+    explanation: "Because elements sit side-by-side in RAM, opening index 0 forces every subsequent element to move right by one slot."
+  - id: "arr-3"
+    question: "What makes contiguous arrays cache-friendly compared to linked structures?"
+    options:
+      - "Spatial locality during sequential scans"
+      - "Zero memory usage"
+      - "Automatic sorting"
+      - "Non-contiguous allocation"
+    correctIndex: 0
+    explanation: "CPU cache lines load neighboring bytes together, so scanning contiguous array elements hits L1/L2 cache."
+---
+
+## Contiguous Layout Means Math, Not Searching
+
+An array stores all elements back-to-back in one unbroken block of memory. That single guarantee unlocks **instant O(1) indexing**:
+
+```text
+address(arr[i]) = base_address + i * sizeof(element)
+```
+
+Because the CPU computes the exact byte address with one multiplication and one addition, reading `arr[999999]` takes the exact same time as reading `arr[0]`.
+
+<Callout type="tip" title="Cache Locality Advantage">
+Modern CPUs fetch memory in 64-byte **cache lines**. Iterating left-to-right over an array preloads upcoming elements into fast L1 cache automatically.
+</Callout>
+
+## The Cost of Keeping Elements Contiguous
+
+<ComplexityTable
+  rows={[
+    { name: "Read / Write arr[i]", best: "O(1)", average: "O(1)", worst: "O(1)", space: "O(1)" },
+    { name: "Append (Dynamic Array)", best: "O(1)", average: "O(1) amortized", worst: "O(n) resize", space: "O(n)" },
+    { name: "Insert / Delete at Index 0", best: "O(n)", average: "O(n)", worst: "O(n)", space: "O(1)" },
+    { name: "Unsorted Search", best: "O(1)", average: "O(n)", worst: "O(n)", space: "O(1)" }
+  ]}
+/>
+
+## In-Place Swapping in Action
+
+Sorting algorithms like Bubble Sort exploit O(1) random access to swap adjacent array slots in place without allocating extra arrays.
+
+<Visualizer algo="bubble-sort" />
+
+## Indexing & Shifting Across Languages
+
+<CodeTabs
+  c={`// Insert val at index pos by shifting elements right
+void insertAt(int* arr, int* len, int pos, int val) {
+    for (int i = *len; i > pos; i--) {
+        arr[i] = arr[i - 1];
+    }
+    arr[pos] = val;
+    (*len)++;
+}`}
+  cpp={`// std::vector handles resizing automatically
+vector<int> nums = {10, 20, 30};
+nums.insert(nums.begin() + 1, 15); // O(n) shift`}
+  java={`ArrayList<Integer> nums = new ArrayList<>(List.of(10, 20, 30));
+nums.add(1, 15); // O(n) shift`}
+  python={`nums = [10, 20, 30]
+nums.insert(1, 15) # O(n) shift`}
+  javascript={`const nums = [10, 20, 30];
+nums.splice(1, 0, 15); // O(n) shift`}
+/>

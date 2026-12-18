@@ -1,0 +1,96 @@
+---
+title: "Pointers, Addresses & Stack vs Heap"
+description: "Demystify memory addresses, dereferencing, and why local variables live on the Stack while dynamic allocations live on the Heap."
+chapter: "Foundations & Memory"
+order: 2
+relatedVisualizer: "memory-visualizer"
+relatedProblems:
+  - "reverse-linked-list"
+quiz:
+  - id: "ptr-1"
+    question: "What does the address-of operator (&x) evaluate to in C?"
+    options:
+      - "A copy of the value stored inside x"
+      - "The starting byte address of x in memory"
+      - "The size of x in bits"
+      - "A heap allocation for x"
+    correctIndex: 1
+    explanation: "&x returns the memory address where variable x resides, which can be stored inside a pointer variable."
+  - id: "ptr-2"
+    question: "Where does memory returned by malloc() reside?"
+    options:
+      - "Inside the caller's Stack frame"
+      - "In CPU registers only"
+      - "On the Heap until free() is called"
+      - "Inside read-only program text"
+    correctIndex: 2
+    explanation: "malloc allocates bytes from the Heap segment, so the block survives function returns until explicitly freed."
+  - id: "ptr-3"
+    question: "What happens if you dereference a pointer after calling free(ptr)?"
+    options:
+      - "It safely returns 0"
+      - "It automatically re-allocates the block"
+      - "Undefined behavior via a dangling pointer"
+      - "It converts the pointer to a stack variable"
+    correctIndex: 2
+    explanation: "Once freed, the memory may be reused by the allocator; reading or writing through the old address causes undefined behavior."
+---
+
+## Memory as Numbered Mailboxes
+
+Every byte in RAM has a unique numeric address—just like numbered lockers down a hallway. When you declare `int score = 42;`, the compiler reserves 4 contiguous bytes on the current **Stack frame** and labels that address `score`.
+
+<Callout type="info" title="Two Operators to Master">
+- **`&var` (Address-of)**: "Tell me **where** `var` lives in RAM."
+- **`*ptr` (Dereference)**: "Follow the address stored inside `ptr` and read or modify the value there."
+</Callout>
+
+## Stack Frames vs Heap Allocations
+
+A **Stack frame** is created automatically when a function starts and reclaimed the instant that function returns. That makes Stack allocation fast, deterministic, and scoped.
+
+When data needs to outlive the function that created it—or grow dynamically at runtime—we request memory from the **Heap** with `malloc`. The Heap block stays alive until you release it with `free`.
+
+## Tracing Pointer Assignments in Multiple Languages
+
+<CodeTabs
+  c={`#include <stdlib.h>
+
+int* createCounter(int initial) {
+    int* box = malloc(sizeof(int)); // Heap allocation
+    *box = initial;                 // Dereference & write
+    return box;                     // Safe: Heap outlives function
+}`}
+  cpp={`#include <memory>
+
+std::unique_ptr<int> createCounter(int initial) {
+    return std::make_unique<int>(initial); // Heap with RAII cleanup
+}`}
+  java={`// In Java, objects live on the Heap and variables hold references
+class Box {
+    int value;
+    Box(int v) { this.value = v; }
+}`}
+  python={`# Python variables are references to heap-allocated objects
+box = {"value": 42}
+alias = box        # Both names point to the same heap dict
+alias["value"] = 99`}
+  javascript={`// Objects live on the heap; variables store object references
+const box = { value: 42 };
+const alias = box;
+alias.value = 99; // Mutates the shared heap object`}
+/>
+
+<Callout type="warning" title="Avoid Dangling Pointers & Leaks">
+Always set pointers to `NULL` after calling `free(ptr)`, and ensure every `malloc` has a clear ownership path to `free`.
+</Callout>
+
+## Complexity of Pointer Operations
+
+<ComplexityTable
+  rows={[
+    { name: "Stack push / pop frame", best: "O(1)", average: "O(1)", worst: "O(1)", space: "O(1)" },
+    { name: "Pointer dereference (*p)", best: "O(1)", average: "O(1)", worst: "O(1)", space: "O(1)" },
+    { name: "Heap malloc / free", best: "O(1)", average: "O(1) amortized", worst: "O(n) fragmented", space: "O(k) bytes" }
+  ]}
+/>

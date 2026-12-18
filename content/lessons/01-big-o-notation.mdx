@@ -1,0 +1,118 @@
+---
+title: "Big-O & Asymptotic Complexity"
+description: "Build real intuition for why some algorithms scale to millions of elements while others stall—by counting operations rather than wall-clock milliseconds."
+chapter: "Foundations & Memory"
+order: 1
+relatedVisualizer: "bubble-sort"
+relatedProblems:
+  - "two-sum-pairs"
+  - "maximum-subarray-sum"
+quiz:
+  - id: "bigo-1"
+    question: "If an algorithm performs 3n² + 40n + 12 primitive operations, what is its Big-O time complexity?"
+    options:
+      - "O(n)"
+      - "O(n log n)"
+      - "O(n²)"
+      - "O(1)"
+    correctIndex: 2
+    explanation: "As n grows large, the quadratic n² term dominates linear and constant terms, and constant multipliers are dropped."
+  - id: "bigo-2"
+    question: "Why does Bubble Sort with an early-exit flag run in O(n) on an already sorted array?"
+    options:
+      - "It skips every second element."
+      - "It completes one pass with zero swaps and stops immediately."
+      - "It switches to binary search automatically."
+      - "It allocates a smaller temporary array."
+    correctIndex: 1
+    explanation: "After scanning n - 1 adjacent pairs without a single swap, the algorithm proves the array is sorted and breaks out of the outer loop."
+  - id: "bigo-3"
+    question: "Which growth rate scales best when input size doubles from 1,000 to 2,000?"
+    options:
+      - "O(n²)"
+      - "O(2ⁿ)"
+      - "O(n log n)"
+      - "O(log n)"
+    correctIndex: 3
+    explanation: "Doubling n adds only a single step to O(log n), whereas O(n log n) roughly doubles and O(n²) quadruples."
+---
+
+## Why Counting Operations Matters
+
+Wall-clock time changes across CPUs, compiler flags, and background load. Instead of timing milliseconds, **Big-O notation** measures how the number of basic operations—comparisons, assignments, pointer hops—grows as the input size `n` increases.
+
+<Callout type="tip" title="Mental Model">
+Ask one question: **If I multiply the input size by 10, how many times more work does my function do?**
+- Constant `O(1)`: same work.
+- Logarithmic `O(log n)`: adds a handful of steps.
+- Linear `O(n)`: 10x more work.
+- Quadratic `O(n²)`: 100x more work.
+</Callout>
+
+## Common Growth Classes
+
+<ComplexityTable
+  rows={[
+    { name: "Array Index Lookup", best: "O(1)", average: "O(1)", worst: "O(1)", space: "O(1)" },
+    { name: "Binary Search", best: "O(1)", average: "O(log n)", worst: "O(log n)", space: "O(1)" },
+    { name: "Linear Scan", best: "O(1)", average: "O(n)", worst: "O(n)", space: "O(1)" },
+    { name: "Merge Sort", best: "O(n log n)", average: "O(n log n)", worst: "O(n log n)", space: "O(n)" },
+    { name: "Bubble Sort", best: "O(n)", average: "O(n²)", worst: "O(n²)", space: "O(1)" }
+  ]}
+/>
+
+## Seeing Quadratic vs Linear Growth Live
+
+Step through Bubble Sort below. Try switching between **Sorted** (notice how comparisons stop at `n - 1`) and **Reversed** (notice how comparisons and swaps climb quadratically).
+
+<Visualizer algo="bubble-sort" />
+
+## Comparing Loops Across Languages
+
+A single loop over `n` items is `O(n)`, while nested loops comparing every pair are `O(n²)`.
+
+<CodeTabs
+  c={`// O(n) single scan for maximum value
+int findMax(const int* arr, int n) {
+    int best = arr[0];
+    for (int i = 1; i < n; i++) {
+        if (arr[i] > best) best = arr[i];
+    }
+    return best;
+}`}
+  cpp={`// O(n) single scan for maximum value
+int findMax(const vector<int>& arr) {
+    int best = arr[0];
+    for (int i = 1; i < (int)arr.size(); i++) {
+        best = max(best, arr[i]);
+    }
+    return best;
+}`}
+  java={`// O(n) single scan for maximum value
+int findMax(int[] arr) {
+    int best = arr[0];
+    for (int i = 1; i < arr.length; i++) {
+        if (arr[i] > best) best = arr[i];
+    }
+    return best;
+}`}
+  python={`# O(n) single scan for maximum value
+def find_max(arr: list[int]) -> int:
+    best = arr[0]
+    for x in arr[1:]:
+        if x > best:
+            best = x
+    return best`}
+  javascript={`// O(n) single scan for maximum value
+function findMax(arr) {
+  let best = arr[0];
+  for (let i = 1; i < arr.length; i++) {
+    if (arr[i] > best) best = arr[i];
+  }
+  return best;
+}`}
+/>
+
+## Space Complexity & Auxiliary Memory
+
+Time is only half the story. **Space complexity** counts extra memory allocated beyond the input itself—including temporary arrays and recursive call-stack frames. In-place algorithms use `O(1)` extra space, whereas recursive algorithms of depth `d` use `O(d)` stack space.
