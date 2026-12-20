@@ -57,6 +57,7 @@ interface ProgressActions {
   recordVisit: (item: Omit<LastVisitedItem, "visitedAt">) => void;
   recordQuizAttempt: (isCorrect: boolean) => void;
   logActivity: () => void;
+  hydrateSnapshot: (snapshot: Partial<ProgressSnapshot>) => void;
   resetProgress: () => void;
 }
 
@@ -181,6 +182,38 @@ export const useProgressStore = create<ProgressStore>()(
       logActivity: () =>
         set((state) => ({
           activityDates: bumpToday(state.activityDates),
+        })),
+
+      hydrateSnapshot: (snapshot) =>
+        set((state) => ({
+          solvedProblems: {
+            ...state.solvedProblems,
+            ...(snapshot.solvedProblems ?? {}),
+          },
+          completedLessons: {
+            ...state.completedLessons,
+            ...(snapshot.completedLessons ?? {}),
+          },
+          exploredVisualizers: Array.from(
+            new Set([
+              ...state.exploredVisualizers,
+              ...(snapshot.exploredVisualizers ?? []),
+            ])
+          ),
+          bookmarks:
+            snapshot.bookmarks && snapshot.bookmarks.length > 0
+              ? snapshot.bookmarks
+              : state.bookmarks,
+          notes: {
+            ...state.notes,
+            ...(snapshot.notes ?? {}),
+          },
+          activityDates: {
+            ...state.activityDates,
+            ...(snapshot.activityDates ?? {}),
+          },
+          lastVisited: snapshot.lastVisited ?? state.lastVisited,
+          quizStats: snapshot.quizStats ?? state.quizStats,
         })),
 
       resetProgress: () => set(() => ({ ...INITIAL_SNAPSHOT })),

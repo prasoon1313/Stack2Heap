@@ -29,6 +29,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/playground",
     "/quiz",
     "/dashboard",
+    "/login",
+    "/profile",
   ].map((route) => ({
     url: `${BASE_URL}${route}`,
     lastModified: new Date(),

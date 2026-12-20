@@ -12,8 +12,10 @@ import {
   PlayCircle,
   RotateCcw,
   Terminal,
+  User,
   Zap,
 } from "lucide-react";
+import { useAuthStore } from "@/lib/stores/authStore";
 import { LusionCanvas } from "./LusionCanvas";
 import {
   playChestFanfare,
@@ -127,6 +129,9 @@ const MAX_TRIES = 4;
 export function LusionOpeningExperience() {
   const prefersReducedMotion = Boolean(useReducedMotion());
   const recordLevelWin = useArcadeStore((s) => s.recordLevelWin);
+  const currentUser = useAuthStore((s) => s.currentUser);
+  const profiles = useAuthStore((s) => s.profiles);
+  const activeProfile = currentUser ? profiles[currentUser.id] : null;
 
   // Open automatically every time someone visits `/`
   const [open, setOpen] = React.useState(true);
@@ -454,6 +459,16 @@ export function LusionOpeningExperience() {
               className="h-4 w-6"
             />
           </button>
+
+          {/* Login / Profile CTA */}
+          <Link
+            href={activeProfile ? "/profile" : "/login"}
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-1.5 rounded-full border border-cyan-400/45 bg-cyan-500/15 px-3.5 py-2 font-mono text-xs font-bold tracking-wider text-cyan-200 uppercase backdrop-blur-md transition-colors hover:bg-cyan-400 hover:text-[#020022]"
+          >
+            <User className="h-3.5 w-3.5" />
+            <span>{activeProfile ? `@${activeProfile.handle}` : "OTP Login"}</span>
+          </Link>
 
           {/* Lusion Pill Skip CTA */}
           <button
@@ -969,6 +984,12 @@ export function LusionOpeningExperience() {
                   <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/5 px-6 py-3.5 font-mono text-xs font-bold tracking-wider text-white uppercase backdrop-blur-md transition-colors hover:border-white">
                     <PlayCircle className="h-4 w-4" />
                     Video Course
+                  </span>
+                </Link>
+                <Link href={activeProfile ? "/profile" : "/login"} onClick={() => setOpen(false)}>
+                  <span className="inline-flex items-center gap-2 rounded-full border border-amber-400/50 bg-amber-500/15 px-6 py-3.5 font-mono text-xs font-bold tracking-wider text-amber-200 uppercase backdrop-blur-md transition-colors hover:bg-amber-400 hover:text-[#020022]">
+                    <User className="h-4 w-4" />
+                    {activeProfile ? `My Profile (@${activeProfile.handle})` : "OTP Sign In & Profile"}
                   </span>
                 </Link>
               </div>

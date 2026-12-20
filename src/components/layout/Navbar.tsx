@@ -17,9 +17,11 @@ import {
   Search,
   Sparkles,
   Terminal,
+  User,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAuthStore, AVATAR_THEMES } from "@/lib/stores/authStore";
 import { useProgressStore } from "@/lib/stores/progressStore";
 import { useSettingsStore } from "@/lib/stores/settingsStore";
 import { ThemeToggle } from "./ThemeToggle";
@@ -48,6 +50,12 @@ export function Navbar({
   const [searchOpen, setSearchOpen] = React.useState(false);
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const siteTitle = useSettingsStore((s) => s.settings.siteTitle);
+  const currentUser = useAuthStore((s) => s.currentUser);
+  const profiles = useAuthStore((s) => s.profiles);
+  const activeProfile = currentUser ? profiles[currentUser.id] : null;
+  const activeTheme = activeProfile
+    ? AVATAR_THEMES.find((t) => t.id === activeProfile.avatarTheme) ?? AVATAR_THEMES[0]
+    : AVATAR_THEMES[0];
   const solvedCount = useProgressStore(
     (s) => Object.keys(s.solvedProblems).length
   );
@@ -153,6 +161,34 @@ export function Navbar({
               <span className="text-muted-foreground">Progress</span>
             </Link>
 
+            {activeProfile ? (
+              <Link
+                href="/profile"
+                title="Open your developer profile"
+                className="flex items-center gap-2 rounded-xl border border-cyan-500/35 bg-card/80 px-2.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-cyan-400"
+              >
+                <span
+                  className={cn(
+                    "flex h-5 w-5 items-center justify-center rounded-md bg-gradient-to-br text-[10px] font-black text-white",
+                    activeTheme.gradient
+                  )}
+                >
+                  {activeProfile.displayName.slice(0, 1).toUpperCase()}
+                </span>
+                <span className="hidden max-w-[96px] truncate sm:inline">
+                  @{activeProfile.handle}
+                </span>
+              </Link>
+            ) : (
+              <Link
+                href="/login"
+                className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-opacity hover:opacity-90"
+              >
+                <User className="h-3.5 w-3.5" />
+                <span>Sign In</span>
+              </Link>
+            )}
+
             <ThemeToggle />
 
             <button
@@ -211,6 +247,14 @@ export function Navbar({
                 className="flex items-center gap-2 rounded-xl bg-muted/50 px-3 py-2.5 text-sm font-medium text-muted-foreground hover:text-foreground"
               >
                 Dashboard
+              </Link>
+              <Link
+                href={activeProfile ? "/profile" : "/login"}
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center gap-2 rounded-xl bg-violet-500/15 px-3 py-2.5 text-sm font-semibold text-violet-300"
+              >
+                <User className="h-4 w-4" />
+                {activeProfile ? `@${activeProfile.handle}` : "OTP Sign In"}
               </Link>
             </div>
           </nav>

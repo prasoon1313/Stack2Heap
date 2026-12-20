@@ -398,4 +398,12 @@ export const SEARCH_CATALOG: SearchEntry[] = [
     href: "/playground",
     tags: ["ide", "playground", "compiler", "runner", "python", "cpp", "c", "javascript", "typescript", "go"],
   },
+  {
+    kind: "track",
+    slug: "otp-profile",
+    title: "OTP Sign In & Developer Profile",
+    subtitle: "Verify via 6-digit OTP to track streaks, solved questions, badges & customize your profile",
+    href: "/profile",
+    tags: ["login", "otp", "profile", "streak", "badges", "account"],
+  },
 ];

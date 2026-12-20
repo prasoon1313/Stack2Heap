@@ -13,6 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type { Problem, RoadmapNode } from "@/features/problems/types";
+import { useAuthStore } from "@/lib/stores/authStore";
 import { useProgressStore } from "@/lib/stores/progressStore";
 import { getLocalDateKey, cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -63,6 +64,9 @@ export function DashboardClient({
   totalLessons,
   totalVisualizers,
 }: DashboardClientProps) {
+  const currentUser = useAuthStore((s) => s.currentUser);
+  const profiles = useAuthStore((s) => s.profiles);
+  const activeProfile = currentUser ? profiles[currentUser.id] : null;
   const solvedProblems = useProgressStore((s) => s.solvedProblems);
   const completedLessons = useProgressStore((s) => s.completedLessons);
   const exploredVisualizers = useProgressStore((s) => s.exploredVisualizers);
@@ -170,7 +174,15 @@ export function DashboardClient({
           <CardHeader>
             <div className="flex items-center justify-between">
               <Badge variant="cyan">Resume Learning</Badge>
-              <Badge variant="secondary">Guest Mode</Badge>
+              {activeProfile ? (
+                <Link href="/profile">
+                  <Badge variant="success">@{activeProfile.handle}</Badge>
+                </Link>
+              ) : (
+                <Link href="/login">
+                  <Badge variant="secondary">Guest • Sign In OTP →</Badge>
+                </Link>
+              )}
             </div>
             <CardTitle className="mt-2">Continue Where You Left Off</CardTitle>
           </CardHeader>
