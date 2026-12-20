@@ -11,8 +11,8 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ArcadeWelcomePortal } from "@/components/home/ArcadeWelcomePortal";
 import { HeroMemoryPreview } from "@/components/home/HeroMemoryPreview";
+import { LusionOpeningExperience } from "@/components/home/LusionOpeningExperience";
 import { ReplayArcadeButton } from "@/components/home/ReplayArcadeButton";
 import { TrackCatalog } from "@/components/home/TrackCatalog";
 import { JsonLd } from "@/components/shared/JsonLd";
@@ -47,7 +47,7 @@ const PILLARS = [
 export default function HomePage() {
   return (
     <>
-      <ArcadeWelcomePortal />
+      <LusionOpeningExperience />
       <div className="mx-auto max-w-7xl space-y-16 px-4 py-10 sm:px-6 lg:px-8">
       <JsonLd
         data={{
