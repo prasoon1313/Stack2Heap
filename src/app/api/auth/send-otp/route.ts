@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { getSmtpConfig, sendOtpViaSmtp } from "@/lib/auth/mailOtp";
 import {
   createOtpChallenge,
   isSupabaseOtpConfigured,
@@ -73,7 +74,38 @@ export async function POST(req: Request) {
       channel,
     });
 
-    // Option 2: Real Resend Email API when RESEND_API_KEY is configured
+    // Option 2: Direct Gmail SMTP (or custom SMTP) when GMAIL_USER + GMAIL_APP_PASSWORD are set
+    if (channel === "email") {
+      const smtpConfig = getSmtpConfig();
+      if (smtpConfig) {
+        const mailResult = await sendOtpViaSmtp({
+          to: normalized,
+          otp,
+          expiresInSec,
+          config: smtpConfig,
+        });
+
+        if (!mailResult.ok) {
+          return NextResponse.json(
+            {
+              error: `Email delivery failed (${mailResult.error}). Check your Gmail App Password in environment variables.`,
+            },
+            { status: 502 }
+          );
+        }
+
+        return NextResponse.json({
+          ok: true,
+          channel,
+          identifier: normalized,
+          challengeToken,
+          deliveryMode: mailResult.provider,
+          expiresInSec,
+        });
+      }
+    }
+
+    // Option 3: Real Resend Email API when RESEND_API_KEY is configured
     const resendKey = process.env.RESEND_API_KEY?.trim();
     if (resendKey && channel === "email") {
       const fromAddr =
@@ -110,7 +142,7 @@ export async function POST(req: Request) {
       }
     }
 
-    // Option 3: Zero-Config Instant Preview OTP (works everywhere without keys)
+    // Option 4: Zero-Config Instant Preview OTP (works everywhere without keys)
     return NextResponse.json({
       ok: true,
       channel,

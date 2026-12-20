@@ -43,7 +43,7 @@ export function LoginClient() {
   const [challengeToken, setChallengeToken] = React.useState<string>("");
   const [normalizedId, setNormalizedId] = React.useState<string>("");
   const [deliveryMode, setDeliveryMode] = React.useState<
-    "supabase" | "email" | "preview"
+    "supabase" | "gmail" | "smtp" | "email" | "preview"
   >("preview");
   const [previewOtp, setPreviewOtp] = React.useState<string | null>(null);
 
@@ -353,7 +353,7 @@ export function LoginClient() {
                     onChange={(e) => setIdentifier(e.target.value)}
                     placeholder={
                       channel === "email"
-                        ? "you@college.edu"
+                        ? "you@gmail.com"
                         : "+91 9876543210"
                     }
                   />
@@ -422,11 +422,13 @@ export function LoginClient() {
                   Enter 6-digit OTP
                 </h2>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {deliveryMode === "email"
-                    ? `Sent a verification code to ${normalizedId}.`
+                  {deliveryMode === "gmail"
+                    ? `Sent a 6-digit verification code via Gmail to ${normalizedId} (check Inbox or Spam).`
+                    : deliveryMode === "smtp" || deliveryMode === "email"
+                    ? `Sent a verification code to ${normalizedId} (check Inbox or Spam).`
                     : deliveryMode === "supabase"
                     ? `Sent verification code via Supabase Auth to ${normalizedId}.`
-                    : `Instant OTP generated for ${normalizedId}.`}
+                    : `Instant Preview OTP generated for ${normalizedId} (configure GMAIL_USER + GMAIL_APP_PASSWORD for real Gmail delivery).`}
                 </p>
               </div>
 
