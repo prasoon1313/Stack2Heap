@@ -709,15 +709,26 @@ async function executeWithJudge0(
   const runs: SingleRunOutput[] = await Promise.all(
     inputs.map(async (tc): Promise<SingleRunOutput> => {
       const started = Date.now();
-      const res = await fetch(endpoint, {
+      const bodyPayload = JSON.stringify({
+        source_code: encodedCode,
+        language_id: spec.judge0Id,
+        stdin: toBase64(tc.stdin),
+      });
+
+      let res = await fetch(endpoint, {
         method: "POST",
         headers,
-        body: JSON.stringify({
-          source_code: encodedCode,
-          language_id: spec.judge0Id,
-          stdin: toBase64(tc.stdin),
-        }),
+        body: bodyPayload,
       });
+
+      if (res.status >= 502 && res.status <= 504) {
+        await new Promise((r) => setTimeout(r, 400));
+        res = await fetch(endpoint, {
+          method: "POST",
+          headers,
+          body: bodyPayload,
+        });
+      }
 
       if (!res.ok) {
         const errText = await res.text().catch(() => "");

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { outputsMatch, normalizeOutput } from "@/lib/runner/compare";
 import {
   executeCodeBatch,
@@ -187,7 +187,7 @@ describe("Code Execution Engine & Starter Templates", () => {
     expect(cppP11Run.runs.every((r, idx) => outputsMatch(r.stdout, p11.testCases[idx].expectedOutput))).toBe(true);
   }, 25_000);
 
-  it("executes Python (with PEP 585 type annotations) on free Judge0 CE cloud without API keys", async () => {
+  it("formats Python (with PEP 585 type annotations) cleanly for free Judge0 CE cloud", async () => {
     const problems = getAllProblems();
     const p01 = problems.find((p) => p.id === "p01")!;
     const pyWrapped = prepareProblemExecutionCode({
@@ -195,14 +195,36 @@ describe("Code Execution Engine & Starter Templates", () => {
       language: "python",
       code: p01.solution.code.python!,
     });
-    const res = await executeCodeBatch({
-      language: "python",
-      code: pyWrapped,
-      inputs: [{ id: "tc1", stdin: p01.testCases[0].input }],
-      providerPreference: "judge0",
+
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+      const payload = JSON.parse(String(init?.body ?? "{}"));
+      const decoded = Buffer.from(payload.source_code, "base64").toString("utf8");
+      expect(decoded.startsWith("from __future__ import annotations")).toBe(true);
+      expect(payload.language_id).toBe(71);
+      return new Response(
+        JSON.stringify({
+          stdout: Buffer.from("[2, 3]\n", "utf8").toString("base64"),
+          stderr: null,
+          compile_output: null,
+          time: "0.014",
+          status: { id: 3, description: "Accepted" },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
     });
-    expect(res.backend).toBe("judge0");
-    expect(res.compileError).toBe("");
-    expect(outputsMatch(res.runs[0].stdout, p01.testCases[0].expectedOutput)).toBe(true);
-  }, 15_000);
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const res = await executeCodeBatch({
+        language: "python",
+        code: pyWrapped,
+        inputs: [{ id: "tc1", stdin: p01.testCases[0].input }],
+        providerPreference: "judge0",
+      });
+      expect(res.backend).toBe("judge0");
+      expect(res.compileError).toBe("");
+      expect(outputsMatch(res.runs[0].stdout, p01.testCases[0].expectedOutput)).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
