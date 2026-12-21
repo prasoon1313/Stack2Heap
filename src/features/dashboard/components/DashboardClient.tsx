@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ProgressBar } from "@/components/ui/progress";
 import { CourseCard } from "@/components/shared/CourseCard";
+import { DashboardVerificationCard } from "./DashboardVerificationCard";
 
 interface DashboardClientProps {
   problems: Problem[];
@@ -91,6 +92,8 @@ export function DashboardClient({
 
   return (
     <div className="space-y-8">
+      <DashboardVerificationCard />
+
       {/* Top KPI Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>

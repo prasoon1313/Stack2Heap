@@ -20,7 +20,7 @@ export default function DashboardPage() {
       <SectionHeader
         badge="Learner Dashboard"
         title="Progress, Streaks & Notes"
-        description="Your progress is saved automatically in guest mode (localStorage) with zero login required."
+        description="Practice in guest mode anytime, or verify your email with 6-digit OTP to sync and update your student dashboard."
       />
       <DashboardClient
         problems={problems}

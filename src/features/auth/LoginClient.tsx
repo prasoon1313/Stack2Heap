@@ -275,17 +275,24 @@ export function LoginClient() {
         <div className="flex flex-col justify-center p-6 sm:p-10">
           {currentUser && (
             <div className="mb-6 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-xs">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5 font-semibold text-emerald-400">
                   <UserCheck className="h-4 w-4" />
                   Already signed in as {currentUser.id}
                 </span>
-                <Link href="/profile">
-                  <Button size="sm" variant="secondary">
-                    Open Profile
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Button>
-                </Link>
+                <div className="flex items-center gap-2">
+                  <Link href="/dashboard">
+                    <Button size="sm" variant="outline">
+                      Dashboard
+                    </Button>
+                  </Link>
+                  <Link href="/profile">
+                    <Button size="sm" variant="secondary">
+                      Open Profile
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Button>
+                  </Link>
+                </div>
               </div>
             </div>
           )}
